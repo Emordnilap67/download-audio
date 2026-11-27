@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#041012">
+<title>Download Audio</title>
+<style>
+@font-face{font-family:"Inter";src:url(/fonts/Inter-Regular.woff) format("woff");font-weight:400;font-display:block}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-Medium.woff) format("woff");font-weight:500;font-display:block}
+@font-face{font-family:"Inter";src:url(/fonts/Inter-SemiBold.woff) format("woff");font-weight:600;font-display:block}
+@font-face{font-family:"InterDisplay";src:url(/fonts/InterDisplay-Light.woff) format("woff");font-weight:300;font-display:block}
+:root{
+  --void:#041012; --raise:#0A1C1F; --raise2:#0F2629; --line:#17332F; --line2:#22453F;
+  --ink:#E8FBF8; --mist:#8FB3AE; --dim:#5B7F7A;
+  --aqua:#5FE0D0; --sky:#6FC3F0; --amber:#FFC27A; --alarm:#FF7A8A; --ok:#8FE3A0;
+  --grad:linear-gradient(90deg,#5FE0D0,#6FC3F0 60%,#9FB0FF);
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"InterDisplay","Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--void);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+input,textarea{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:2px;border-radius:6px}
+.hidden{display:none!important}
+#sonar{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 16px 48px}
+
+.top{display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0 4px}
+.top svg{width:34px;height:34px;flex:none}
+.word{font-family:var(--display);font-weight:300;font-size:30px;letter-spacing:.02em;line-height:1.1;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+
+.card{margin:14px 0 0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--raise) 92%,transparent);padding:14px}
+.ch{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.ch b{flex:1;font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--aqua)}
+.ch button{font-size:13px;color:var(--mist);padding:4px 2px}
+.linkrow{display:flex;gap:8px}
+.field{width:100%;min-width:0;padding:13px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--raise2);outline:none;font-size:15px}
+.field:focus{border-color:var(--aqua)}
+.paste{flex:none;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--raise2);color:var(--aqua);font-weight:600}
+.hint{margin:8px 0 0;font-size:12.5px;color:var(--mist)}
+.hint b{color:var(--ink);font-weight:500}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--raise2);border:1px solid var(--line2);width:100%;font-size:14px}
+.toggle i{width:38px;height:22px;border-radius:12px;background:var(--line2);position:relative;flex:none;transition:background .15s}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mist);transition:left .15s,background .15s}
+.toggle.on i{background:color-mix(in srgb,var(--aqua) 55%,var(--line2))}
+.toggle.on i::after{left:19px;background:#fff}
+
+.grp{margin:12px 0 0}
+.grp:first-child{margin-top:0}
+.gname{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin:0 0 7px}
+.gname small{letter-spacing:0;text-transform:none;font-size:11.5px;margin-left:6px;opacity:.85}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{position:relative;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;background:var(--raise2);min-height:58px;text-align:left}
+.tile b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;font-size:11.5px;color:var(--mist);margin-top:2px}
+.tile .k{color:var(--amber)}
+.tile.on{border-color:var(--aqua);background:color-mix(in srgb,var(--aqua) 13%,var(--raise2))}
+.tile.new{border-style:dashed;background:transparent;color:var(--mist)}
+.tile.new b{color:var(--aqua)}
+.tile.deep{grid-column:span 1;padding-left:22px}
+.tile.deep::before{content:"";position:absolute;left:10px;top:12px;bottom:12px;width:2px;border-radius:2px;background:var(--line2)}
+.newrow{display:flex;gap:8px;margin-top:8px}
+.newrow .paste{color:var(--ink)}
+.where{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:13px;border:1px solid var(--line2);background:var(--raise2)}
+.where b{font-weight:600}
+.where.good{border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.where.warn{border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
+
+.btn{display:block;width:100%;margin-top:14px;padding:16px;border-radius:14px;text-align:center;font-weight:600;font-size:17px;
+  background:linear-gradient(135deg,#1FA99A,#2C8FC4);color:#fff;box-shadow:0 6px 22px rgba(40,170,180,.25)}
+.btn small{display:block;font-weight:500;font-size:12px;opacity:.88;margin-top:2px}
+.btn:disabled{opacity:.4;box-shadow:none}
+.err{margin-top:10px;font-size:13.5px;color:var(--alarm)}
+
+.job{padding:10px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.job:first-child{border-top:0;padding-top:2px}
+.job .t{display:flex;gap:10px;align-items:baseline}
+.job .n{flex:1;min-width:0;font-size:14.5px;font-weight:500;word-break:break-word}
+.job .s{font-size:12px;white-space:nowrap}
+.job .x{color:var(--mist);font-size:13px;padding:2px 4px}
+.job .w{font-size:12.5px;color:var(--mist);margin-top:3px;word-break:break-word}
+.meter{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:7px}
+.meter i{display:block;height:100%;background:var(--grad);border-radius:4px;transition:width .4s}
+.meter.wait i{width:30%!important;animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.meter.wait i{animation:none}}
+
+.file{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.file:first-child{border-top:0}
+.partrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.partrow label span{display:block;font-size:12px;color:var(--mist);margin:0 0 4px 2px}
+.setas{flex:none;padding:7px 11px;border-radius:10px;border:1px solid var(--line2);background:var(--raise2);color:var(--aqua);font-size:12.5px;font-weight:600}.setas.on{border-color:var(--aqua)}
+.setrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 0 10px 52px}.setrow button{padding:9px 4px;border-radius:10px;border:1px solid var(--aqua);background:color-mix(in srgb,var(--aqua) 12%,var(--raise2));color:var(--ink,#fff);font-size:12.5px;font-weight:600}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:50;padding:12px 14px;border-radius:12px;background:var(--raise2);border:1px solid var(--aqua);font-size:14px}#msg.bad{border-color:var(--alarm)}#msg.hidden{display:none}
+.file .pl{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--raise2);color:var(--aqua)}
+.file .pl.on{background:color-mix(in srgb,var(--aqua) 22%,var(--raise2));border-color:var(--aqua)}
+.file .n{flex:1;min-width:0}
+.file .n b{display:block;font-weight:500;font-size:14px;word-break:break-word}
+.file .n small{display:block;font-size:11.5px;color:var(--mist);margin-top:1px}
+.fresh{color:var(--ok)}
+.empty{font-size:13.5px;color:var(--mist);padding:6px 0}
+
+.gate{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--void) 95%,transparent);text-align:center}
+.gate .box{max-width:360px}
+.gate h2{font-family:var(--display);font-weight:300;font-size:26px;margin:14px 0 10px}
+.gate p{color:var(--mist);font-size:14.5px;margin:0 0 8px}
+.gate p b{color:var(--ink);font-weight:500}
+
+.refresh{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:4;width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;color:#E8ECF6;background:rgba(18,22,34,.72);
+  border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.refresh:active{transform:scale(.92)}
+.refresh.spin{animation:rfspin .6s ease-out}
+.refresh{transition:opacity .2s}
+.refresh.away{opacity:0;pointer-events:none}
+@keyframes rfspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<canvas id="sonar" aria-hidden="true"></canvas>
+
+<main class="wrap">
+  <header class="top">
+    <svg viewBox="0 0 40 40" aria-hidden="true" id="logo"></svg>
+    <div class="word">Download Audio</div>
+  </header>
+
+  <section class="card">
+    <div class="ch"><b>Link</b></div>
+    <div class="linkrow">
+      <input class="field" id="link" type="url" inputmode="url" placeholder="Paste or Share a link" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button class="paste" id="paste">Paste</button>
+    </div>
+    <p class="hint" id="linkhint">YouTube, TikTok, Instagram, SoundCloud, X and many more - anything with sound.</p>
+    <button class="toggle hidden" id="pltoggle"><i></i><span>The whole playlist</span></button>
+    <div class="ch" style="margin-top:14px"><b>Only part of it</b></div>
+    <div class="partrow"><label><span>From</span><input class="field" id="pfrom" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
+      <label><span>To</span><input class="field" id="pto" inputmode="numeric" placeholder="the end" autocomplete="off"></label></div>
+    <p class="hint">Like 1:05 and 1:35 - leave both empty for the whole thing. Good for a ringtone: just the part you want.</p>
+  </section>
+
+  <section class="card">
+    <div class="ch"><b>Save to</b></div>
+    <div id="folders"></div>
+    <div id="where"></div>
+    <div class="err hidden" id="err"></div>
+    <button class="btn" id="go" disabled>Download<small id="gosub">paste a link first</small></button>
+  </section>
+
+  <section class="card hidden" id="jobcard">
+    <div class="ch"><b>Downloads</b><button id="clear">Clear finished</button></div>
+    <div id="jobs"></div>
+  </section>
+
+  <section class="card" id="filecard">
+    <div class="ch"><b id="filetitle">In the folder</b></div>
+    <div id="files"></div>
+  </section>
+</main>
+
+<div class="gate hidden" id="gate">
+  <div class="box">
+    <svg viewBox="0 0 40 40" width="72" height="72" aria-hidden="true" id="logo2"></svg>
+    <h2>Download Audio</h2>
+    <p>Download Audio saves sounds into <b>RingBox</b> and <b>AudioGrab</b> in your Internal storage.</p>
+    <p>It only adds files and folders there. Nothing is deleted.</p>
+    <button class="btn" id="allow">Allow access to files</button>
+  </div>
+</div>
+
+<script id="core">
+"use strict";
+
+const SEP = " / ";
+function isLink(s) { return /^https?:\/\/\S+$/i.test(String(s || "").trim()); }
+
+function findLink(text) {
+  const m = String(text || "").match(/https?:\/\/[^\s<>"']+/i);
+  return m ? m[0].replace(/[),.;!?]+$/, "") : "";
+}
+
+function playlistKind(link) {
+  const l = String(link || "");
+  if (!isLink(l)) return "";
+  if (/[?&]list=/.test(l)) return /[?&]v=|youtu\.be\//.test(l) ? "both" : "list";
+  if (/\/playlist(\?|$|\/)/i.test(l) || /soundcloud\.com\/[^/]+\/sets\//i.test(l)) return "list";
+  return "";
+}
+
+function kindOf(path) {
+  const low = (String(path) + "/").toLowerCase();
+  if (low.indexOf("/ringtones/") >= 0) return "ringtone";
+  if (low.indexOf("/alarms/") >= 0) return "alarm";
+  if (low.indexOf("/notifications/") >= 0) return "notification";
+  return "";
+}
+
+function missingStandard(ringbox) {
+  const have = (ringbox.subs || []).map(function (s) { return s.name.toLowerCase(); });
+  return ["Ringtones", "Alarms", "Notifications"].filter(function (n) { return have.indexOf(n.toLowerCase()) < 0; });
+}
+function folderName(n) {
+  n = String(n || "").trim();
+  if (!n) return { error: "type a name" };
+  if (n.length > 60) return { error: "a shorter name" };
+  if (n[0] === ".") return { error: "a folder name cannot start with a dot" };
+  if (/[\/\\:*?"<>|]/.test(n)) return { error: "a folder name cannot have / \\ : * ? \" < > |" };
+  return { name: n };
+}
+function size(b) {
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB";
+  if (b >= 1024) return Math.round(b / 1024) + " KB";
+  return b + " B";
+}
+if (typeof module !== "undefined") module.exports = { isLink, findLink, playlistKind, kindOf, missingStandard, folderName, size };
+</script>
+
+<script>
+"use strict";
+const $ = function (id) { return document.getElementById(id); };
+const N = window.Native || null;
+const store = {
+  get: function (k, d) { try { const v = localStorage.getItem("da." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem("da." + k, JSON.stringify(v)); } catch (e) {   } }
+};
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function call(fn, dflt) { try { return fn(); } catch (e) { return dflt; } }
+
+let S = { folders: [], pick: store.get("pick", null), playlist: false, adding: null, playing: null, jobs: [], seen: {}, poll: 0 };
+
+function drawSonar() {
+  const c = $("sonar"), dpr = Math.min(window.devicePixelRatio || 1, 3), w = window.innerWidth, h = window.innerHeight;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  const x = c.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = 70;
+  for (let r = 40; r < Math.max(w, h) * 1.3; r += 26) {
+    const a = Math.max(0, 0.11 - r / 9000);
+    x.strokeStyle = "rgba(95,224,208," + a.toFixed(3) + ")"; x.lineWidth = 1;
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+  }
+  let seed = 31;
+  const rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < Math.round(w * h / 5200); i++) {
+    x.fillStyle = "rgba(200,240,235," + (0.12 + rnd() * 0.35).toFixed(2) + ")";
+    x.beginPath(); x.arc(rnd() * w, rnd() * h, 0.3 + rnd() * 0.9, 0, Math.PI * 2); x.fill();
+  }
+}
+function mark() {
+
+  let s = '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5FE0D0"/><stop offset="1" stop-color="#6FC3F0"/></linearGradient></defs>';
+  [9, 14, 19].forEach(function (r, i) {
+    s += '<path d="M' + (20 - r * 0.866).toFixed(2) + ' ' + (20 + r * 0.5).toFixed(2) + 'A' + r + ' ' + r + ' 0 1 1 ' + (20 + r * 0.866).toFixed(2) + ' ' + (20 + r * 0.5).toFixed(2) +
+      '" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round" opacity="' + (1 - i * 0.28) + '"/>';
+  });
+  s += '<path d="M20 12v14M14.5 21l5.5 5.5 5.5-5.5" fill="none" stroke="#E8FBF8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  $("logo").innerHTML = s;
+  $("logo2").innerHTML = s.replace('id="g"', 'id="g2"').replace(/url\(#g\)/g, "url(#g2)");
+}
+
+function load() {
+  if (N && N.hasAccess && !call(function () { return N.hasAccess(); }, true)) { $("gate").classList.remove("hidden"); return; }
+  $("gate").classList.add("hidden");
+  S.folders = N ? call(function () { return JSON.parse(N.folders()); }, []) : [];
+  const sh = N && N.takeShared ? call(function () { return N.takeShared(); }, "") : "";
+  if (sh) setLink(findLink(sh) || sh, true);
+  if (!pickedFolder()) S.pick = null;
+
+  S.folders.forEach(function (r) { if (S.pick === r.path && inner(r).folders > 0 && !(r.count > 0)) S.pick = null; });
+  if (!S.pick) {
+
+    const rb = S.folders[0];
+    const rt = rb && (rb.subs || []).filter(function (s) { return s.name.toLowerCase() === "ringtones"; })[0];
+    S.pick = rt ? rt.path : rb ? rb.path : null;
+  }
+  drawFolders(); drawJobs(); drawFiles(); refreshGo();
+}
+function allFolders() {
+  const out = [];
+  S.folders.forEach(function (r) {
+    out.push(r);
+    (r.subs || []).forEach(function (s) { out.push(s); (s.subs || []).forEach(function (t) { out.push(t); }); });
+  });
+  return out;
+}
+function pickedFolder() {
+  if (S.pick && S.pick.indexOf("new:") === 0) {
+    const p = S.pick.split(":");
+    const r = S.folders[+p[1]];
+    return r ? { path: r.path + "/" + p[2], shown: r.name + SEP + p[2], name: p[2], exists: false, count: 0, kind: kindOf(r.path + "/" + p[2]), make: { parent: r.path, name: p[2] } } : null;
+  }
+  return allFolders().filter(function (f) { return f.path === S.pick; })[0] || null;
+}
+
+function tile(f, deep) {
+  const k = f.kind === "ringtone" ? "Ringtone" : f.kind === "alarm" ? "Alarm" : f.kind === "notification" ? "Notification" : "";
+  const on = S.pick === f.path;
+  return '<button class="tile' + (on ? " on" : "") + (deep ? " deep" : "") + '" data-folder="' + esc(f.path) + '"><b>' + esc(f.name) + '</b><small>' +
+    (f.exists === false ? "made when you download" : f.count + (f.count === 1 ? " sound" : " sounds")) + (k ? ' · <span class="k">' + k + '</span>' : "") + '</small></button>';
+}
+
+function inner(r) {
+  let n = 0, k = 0;
+  (r.subs || []).forEach(function (s) { k++; n += s.count || 0; (s.subs || []).forEach(function (t) { n += t.count || 0; }); });
+  return { sounds: n, folders: k };
+}
+function drawFolders() {
+  let h = "";
+  S.folders.forEach(function (r, ri) {
+    const I = inner(r), heading = I.folders > 0 && !(r.count > 0);
+    h += '<div class="grp"><div class="gname">' + esc(r.name) + (!r.exists ? " - made when you download" :
+      I.folders ? ' <small>' + I.sounds + (I.sounds === 1 ? " sound" : " sounds") + ' in ' + I.folders + (I.folders === 1 ? " folder" : " folders") + '</small>' : "") + '</div><div class="tiles">';
+    if (!heading) h += tile(r);
+    (r.subs || []).forEach(function (s) {
+      h += tile(s);
+      (s.subs || []).forEach(function (t) { h += tile(t, true); });
+    });
+    if (ri === 0) missingStandard(r).forEach(function (n) {
+      const key = "new:" + ri + ":" + n, on = S.pick === key;
+      h += '<button class="tile new' + (on ? " on" : "") + '" data-folder="' + esc(key) + '"><b>+ ' + n + '</b><small>' + (n === "Ringtones" ? "Settings lists these" : n === "Alarms" ? "Clock lists these" : "Settings lists these") + '</small></button>';
+    });
+    h += '<button class="tile new" data-addfolder="' + ri + '"><b>+ New folder</b><small>inside ' + esc(r.name) + '</small></button>';
+    h += '</div>';
+    if (S.adding === ri) h += '<div class="newrow"><input class="field" id="newname" placeholder="Folder name" autocomplete="off"><button class="paste" data-makefolder="' + ri + '">Make</button></div>' +
+      '<div class="err" id="newerr"></div>';
+    h += '</div>';
+  });
+  if (!S.folders.length) h = '<p class="empty">The folders show here once the app can see your files.</p>';
+  $("folders").innerHTML = h;
+  const f = pickedFolder();
+  let w = "";
+  if (f) {
+    if (f.nomedia) w = '<div class="where warn">This folder has a <b>.nomedia</b> file, so Android hides it - sounds here will not show in Settings or Clock.</div>';
+    else if (f.kind === "ringtone") w = '<div class="where good">Sounds here show in <b>Settings → Sound → Phone ringtone</b>.</div>';
+    else if (f.kind === "alarm") w = '<div class="where good">Sounds here show in the <b>Clock</b> app\'s alarm sounds.</div>';
+    else if (f.kind === "notification") w = '<div class="where good">Sounds here show in <b>Settings → Sound → notification sound</b>.</div>';
+    else w = '<div class="where">Saved in <b>' + esc(f.shown) + '</b>. Settings only lists sounds from a <b>Ringtones</b>, <b>Alarms</b> or <b>Notifications</b> folder by itself.</div>';
+  }
+  $("where").innerHTML = w;
+}
+
+function setLink(v, fromShare) {
+  $("link").value = v;
+  const k = playlistKind(v);
+  S.playlist = k === "list";
+  $("linkhint").innerHTML = fromShare ? "<b>Shared to Download Audio.</b> Pick the folder and press Download." : "YouTube, TikTok, Instagram, SoundCloud, X and many more - anything with sound.";
+  refreshGo();
+}
+function refreshGo() {
+  const v = $("link").value.trim(), ok = isLink(findLink(v) || v), f = pickedFolder(), k = playlistKind(findLink(v) || v);
+  $("pltoggle").classList.toggle("hidden", !k);
+  $("pltoggle").classList.toggle("on", S.playlist);
+  $("pltoggle").querySelector("span").textContent = k === "both" ? "The whole playlist (not just this one)" : "The whole playlist";
+  $("go").disabled = !(ok && f);
+  $("gosub").textContent = !ok ? (v ? "that is not a link" : "paste a link first") : !f ? "pick a folder" : "into " + f.shown + (S.playlist ? " · the whole playlist" : "");
+}
+function download() {
+  $("err").classList.add("hidden");
+  const v = $("link").value.trim(), link = findLink(v) || v, f = pickedFolder();
+  if (!isLink(link) || !f) return;
+  if (f.make) {
+    const r = call(function () { return N.makeFolder(f.make.parent, f.make.name); }, "could not make the folder");
+    if (r !== "ok") { showErr(r); return; }
+  }
+  const pf = $("pfrom").value.trim(), pt = $("pto").value.trim();
+  const r = N ? call(function () { return N.download2 ? N.download2(link, f.path, f.shown, S.playlist, pf, pt) : N.download(link, f.path, f.shown, S.playlist); }, "could not start") : "ok";
+  if (r !== "ok") { showErr(r); return; }
+  if (f.make) { S.folders = call(function () { return JSON.parse(N.folders()); }, S.folders); S.pick = f.path; store.set("pick", S.pick); drawFolders(); }
+  $("link").value = ""; $("pfrom").value = ""; $("pto").value = ""; S.playlist = false; $("linkhint").textContent = "Added. Paste another link any time - they go one after another.";
+  refreshGo(); drawJobs(); startPoll();
+}
+function say(t, bad) {
+  let m = $("msg");
+  if (!m) { m = document.createElement("div"); m.id = "msg"; document.body.appendChild(m); }
+  m.textContent = t; m.className = bad ? "bad" : "";
+  clearTimeout(say.t); say.t = setTimeout(function () { m.className = "hidden"; }, 6000);
+}
+window.onSoundSet = function (r) {
+  const nm = (S.setas || "").split("/").pop().replace(/\.[^.]+$/, ""), what = { ringtone: "ringtone", notification: "notification sound", alarm: "alarm" }[S.setType] || "sound";
+  if (r === "ok") { say("✓ Your " + what + " is now " + nm); S.setas = null; drawFiles(); } else say(r, true);
+};
+function showErr(t) { $("err").textContent = t; $("err").classList.remove("hidden"); }
+
+function drawJobs() {
+  S.jobs = N ? call(function () { return JSON.parse(N.jobs()); }, []) : S.jobs;
+  $("jobcard").classList.toggle("hidden", !S.jobs.length);
+  let anyDone = false;
+  const label = { waiting: "waiting", running: "downloading", done: "saved", failed: "not downloaded", stopped: "stopped" };
+  const col = { waiting: "var(--mist)", running: "var(--aqua)", done: "var(--ok)", failed: "var(--alarm)", stopped: "var(--mist)" };
+  $("jobs").innerHTML = S.jobs.slice().reverse().map(function (j) {
+    if (j.state === "done" || j.state === "failed" || j.state === "stopped") anyDone = true;
+    const pct = parseFloat(j.pct) || 0, live = j.state === "running";
+    let w = j.note || "";
+    if (j.state === "done" && j.saved.length) w = (j.saved.length === 1 ? "Saved in " : j.saved.length + " sounds saved in ") + j.shown;
+    else if (j.state === "waiting") w = "into " + j.shown;
+    if (j.part) w += (w ? " · " : "") + "part " + j.part;
+    return '<div class="job"><div class="t"><span class="n">' + esc(j.title || j.link) + '</span><span class="s" style="color:' + col[j.state] + '">' + (live && j.pct ? esc(j.pct) : label[j.state]) + '</span>' +
+      (j.state === "waiting" || j.state === "running" ? '<button class="x" data-stop="' + j.id + '" aria-label="Stop">Stop</button>' : "") + '</div>' +
+      (w ? '<div class="w">' + esc(w) + '</div>' : "") +
+      (live ? '<div class="meter' + (pct ? "" : " wait") + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' : "") + '</div>';
+  }).join("");
+  $("clear").classList.toggle("hidden", !anyDone);
+
+  let fresh = false;
+  S.jobs.forEach(function (j) { const k = j.id + ":" + j.saved.length; if (j.saved.length && !S.seen[k]) { S.seen[k] = 1; fresh = true; } });
+  if (fresh) { S.folders = N ? call(function () { return JSON.parse(N.folders()); }, S.folders) : S.folders; drawFolders(); drawFiles(); }
+  if (!S.jobs.some(function (j) { return j.state === "waiting" || j.state === "running"; })) stopPoll();
+}
+function startPoll() { if (!S.poll) S.poll = setInterval(drawJobs, 1500); }
+function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = 0; } }
+
+function drawFiles() {
+  const f = pickedFolder();
+  if (!f) { $("filecard").classList.add("hidden"); return; }
+  $("filecard").classList.remove("hidden");
+  $("filetitle").textContent = "In " + f.shown;
+  const list = N && f.exists !== false ? call(function () { return JSON.parse(N.files(f.path)); }, []) : [];
+  if (!list.length) { $("files").innerHTML = '<p class="empty">Nothing in here yet.</p>'; return; }
+  const day = 864e5, now = Date.now();
+  $("files").innerHTML = list.map(function (x) {
+    const on = S.playing === x.path, d = new Date(x.time), recent = now - x.time < day;
+    return '<div class="file"><button class="pl' + (on ? " on" : "") + '" data-play="' + esc(x.path) + '" aria-label="' + (on ? "Stop" : "Play") + '">' +
+      (on ? '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor"/></svg>'
+        : '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg>') +
+      '</button><div class="n"><b>' + esc(x.name.replace(/\.[^.]+$/, "")) + '</b><small>' + (recent ? '<span class="fresh">new · </span>' : "") +
+      size(x.size) + ' · ' + d.toLocaleDateString("en-CA", { month: "short", day: "numeric" }) + '</small></div>' +
+      '<button class="setas' + (S.setas === x.path ? " on" : "") + '" data-setas="' + esc(x.path) + '">Set as</button></div>' +
+      (S.setas === x.path ? '<div class="setrow"><button data-sound="ringtone">Ringtone</button><button data-sound="notification">Notification</button><button data-sound="alarm">Alarm</button></div>' : "");
+  }).join("");
+}
+
+document.addEventListener("click", function (e) {
+  const t = e.target.closest("[data-folder],[data-addfolder],[data-makefolder],[data-stop],[data-play],[data-setas],[data-sound]");
+  if (!t) return;
+
+  if (t.hasAttribute("data-setas")) { const p = t.getAttribute("data-setas"); S.setas = S.setas === p ? null : p; drawFiles(); return; }
+  if (t.hasAttribute("data-sound")) {
+    const type = t.getAttribute("data-sound"), p = S.setas;
+    if (!p || !N || !N.setSound) return;
+    S.setType = type;
+    const r = call(function () { return N.setSound(p, type); }, "it could not be set");
+    if (r === "allow") say("Android needs one OK: turn on \"Allow modifying system settings\" for Download Audio, come back, and tap " + type.charAt(0).toUpperCase() + type.slice(1) + " again.");
+    else if (r !== "working") say(r, true);
+    return;
+  }
+  if (t.hasAttribute("data-folder")) { S.pick = t.getAttribute("data-folder"); store.set("pick", S.pick); S.adding = null; drawFolders(); drawFiles(); refreshGo(); return; }
+  if (t.hasAttribute("data-addfolder")) { const k = +t.getAttribute("data-addfolder"); S.adding = S.adding === k ? null : k; drawFolders(); if ($("newname")) $("newname").focus(); return; }
+  if (t.hasAttribute("data-makefolder")) {
+    const r = S.folders[+t.getAttribute("data-makefolder")], f = pickedFolder();
+    const nm = folderName($("newname").value);
+    if (nm.error) { $("newerr").textContent = nm.error; return; }
+
+    const parent = f && !f.make && (f.path === r.path || f.path.indexOf(r.path + "/") === 0) ? f.path : r.path;
+    const res = N ? call(function () { return N.makeFolder(parent, nm.name); }, "could not make it") : "ok";
+    if (res !== "ok") { $("newerr").textContent = res; return; }
+    S.folders = N ? call(function () { return JSON.parse(N.folders()); }, S.folders) : S.folders;
+    S.pick = parent + "/" + nm.name; store.set("pick", S.pick); S.adding = null;
+    drawFolders(); drawFiles(); refreshGo(); return;
+  }
+  if (t.hasAttribute("data-stop")) { if (N) N.stop(+t.getAttribute("data-stop")); drawJobs(); return; }
+  if (t.hasAttribute("data-play")) {
+    const p = t.getAttribute("data-play");
+    if (S.playing === p) { S.playing = null; if (N) N.stopPlay(); }
+    else { S.playing = p; if (N) N.play(p); }
+    drawFiles(); return;
+  }
+});
+$("paste").addEventListener("click", function () {
+  const c = N && N.clipboard ? call(function () { return N.clipboard(); }, "") : "";
+  if (c) setLink(findLink(c) || c.trim(), false);
+  else $("linkhint").textContent = "Nothing to paste - copy a link first (Share → Copy link).";
+});
+$("link").addEventListener("input", function () { const k = playlistKind(findLink($("link").value)); S.playlist = k === "list"; refreshGo(); });
+$("pltoggle").addEventListener("click", function () { S.playlist = !S.playlist; refreshGo(); });
+$("go").addEventListener("click", download);
+$("clear").addEventListener("click", function () { if (N) N.clearDone(); drawJobs(); });
+$("allow").addEventListener("click", function () { if (N && N.askAccess) N.askAccess(); });
+
+window.onJobs = drawJobs;
+window.onShared = function () { const sh = N ? call(function () { return N.takeShared(); }, "") : ""; if (sh) setLink(findLink(sh) || sh, true); };
+window.onPlayEnd = function () { S.playing = null; drawFiles(); };
+window.onResumeApp = function () { load(); if (S.jobs.some(function (j) { return j.state === "waiting" || j.state === "running"; })) startPoll(); };
+window.appBack = function () { if (S.adding !== null) { S.adding = null; drawFolders(); return "1"; } return "0"; };
+
+let sonarTimer = 0;
+window.addEventListener("resize", function () { clearTimeout(sonarTimer); sonarTimer = setTimeout(drawSonar, 150); });
+mark(); drawSonar(); load();
+if (S.jobs.some(function (j) { return j.state === "waiting" || j.state === "running"; })) startPoll();
+</script>
+<button id="refresh" class="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<script>
+(function () {
+  const b = document.getElementById("refresh");
+  document.addEventListener("scroll", function (e) {
+    const t = e.target === document ? (document.scrollingElement || document.documentElement) : e.target;
+    if (t && t.scrollTop !== undefined && !(t.closest && t.closest("#sheet, .sheet"))) b.classList.toggle("away", t.scrollTop > 30);
+  }, true);
+})();
+document.getElementById("refresh").addEventListener("click", function () {
+  const b = this; b.classList.remove("spin"); void b.offsetWidth; b.classList.add("spin");
+  try { load(); } catch (e) {   }
+});
+</script>
+</body>
+</html>
