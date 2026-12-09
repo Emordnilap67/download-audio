@@ -1,3 +1,3 @@
-**Download Audio 1.0**
+**Download Audio 1.1**
 
-First one on GitHub. Share or paste a link, pick RingBox (Ringtones, Alarms, Notifications) or AudioGrab, save the whole thing or just a part, and set it as your ringtone, notification or alarm in one tap.
+Alright, so this one's a small fix. My number keyboard doesn't even have a colon, so I couldn't type 1:05 in the From and To boxes for just a part. Now you just type a dot (or a comma, or a space) and it turns into the colon by itself - 1.05 becomes 1:05. That's basically it.

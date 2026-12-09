@@ -138,7 +138,7 @@ input,textarea{font:inherit;color:var(--ink)}
     <div class="ch" style="margin-top:14px"><b>Only part of it</b></div>
     <div class="partrow"><label><span>From</span><input class="field" id="pfrom" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
       <label><span>To</span><input class="field" id="pto" inputmode="numeric" placeholder="the end" autocomplete="off"></label></div>
-    <p class="hint">Like 1:05 and 1:35 - leave both empty for the whole thing. Good for a ringtone: just the part you want.</p>
+    <p class="hint">Like 1:05 and 1:35 - no colon key? Type a dot: 1.05 turns into 1:05. Leave both empty for the whole thing. Good for a ringtone: just the part you want.</p>
   </section>
 
   <section class="card">
@@ -364,7 +364,7 @@ function download() {
     const r = call(function () { return N.makeFolder(f.make.parent, f.make.name); }, "could not make the folder");
     if (r !== "ok") { showErr(r); return; }
   }
-  const pf = $("pfrom").value.trim(), pt = $("pto").value.trim();
+  const pf = partTime($("pfrom").value), pt = partTime($("pto").value);
   const r = N ? call(function () { return N.download2 ? N.download2(link, f.path, f.shown, S.playlist, pf, pt) : N.download(link, f.path, f.shown, S.playlist); }, "could not start") : "ok";
   if (r !== "ok") { showErr(r); return; }
   if (f.make) { S.folders = call(function () { return JSON.parse(N.folders()); }, S.folders); S.pick = f.path; store.set("pick", S.pick); drawFolders(); }
@@ -471,6 +471,13 @@ $("paste").addEventListener("click", function () {
   const c = N && N.clipboard ? call(function () { return N.clipboard(); }, "") : "";
   if (c) setLink(findLink(c) || c.trim(), false);
   else $("linkhint").textContent = "Nothing to paste - copy a link first (Share → Copy link).";
+});
+function partTime(v) { return String(v || "").replace(/[.,;\s]+/g, ":").replace(/[^0-9:]/g, "").replace(/:+/g, ":").replace(/^:+|:+$/g, ""); }
+["pfrom", "pto"].forEach(function (id) {
+  $(id).addEventListener("input", function () {
+    const e = $(id), v = e.value.replace(/[.,;\s]+/g, ":").replace(/[^0-9:]/g, "").replace(/:+/g, ":");
+    if (v !== e.value) e.value = v;
+  });
 });
 $("link").addEventListener("input", function () { const k = playlistKind(findLink($("link").value)); S.playlist = k === "list"; refreshGo(); });
 $("pltoggle").addEventListener("click", function () { S.playlist = !S.playlist; refreshGo(); });

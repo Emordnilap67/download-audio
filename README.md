@@ -8,7 +8,7 @@ So basically I wanted my own ringtones and alarm sounds without some sketchy web
 
 - **Share or paste a link** - from YouTube or pretty much anything yt-dlp can read
 - **Pick the folder** - inside **RingBox** (Ringtones, Alarms, Notifications - Android lists sounds by those folder names) or **AudioGrab** for everything else. Make new folders inside them right in the app
-- **Just a part** - set From and To and it saves only that bit ("<title> - part.mp3")
+- **Just a part** - set From and To and it saves only that bit ("<title> - part.mp3"). No colon on your number keyboard? Just type a dot - 1.05 turns into 1:05 by itself
 - **Set as** - make any saved sound your ringtone, notification sound or alarm in one tap (Android asks once for permission)
 - **It never deletes anything** - it only adds new files and folders inside RingBox and AudioGrab
 - **Refresh** - top right, reloads the list
